@@ -47,6 +47,8 @@ The above Node-RED Flow, turns on my 'Outside Office' light when the powder room
          * [New Features](#new-features)
       * [Version 0.3.5](#version-035)
          * [Changes](#changes-2)
+      * [Version 0.3.6](#version-036)
+         * [Changes](#changes-3)
 * [Backlog / Roadmap](#backlog--roadmap)
    * [Dropped items](#dropped-items)
 * [Installation Steps](#installation-steps)
