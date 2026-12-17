@@ -47,11 +47,18 @@ class HbBaseNode {
     }
   }
 
-  _onInput(message, send, done) {
+  async _onInput(message, send, done) {
     if (!this.hbDevice || this._disconnected) {
       this._queueMessage(message, send, done);
-    } else {
-      this.handleInput(message, send, done);
+      return;
+    }
+    // Node-RED exits on an unhandled rejection, so a handler must never leave one
+    try {
+      await this.handleInput(message, send, done);
+    } catch (error) {
+      debug('Error processing message for %s: %s', this.name, error.message);
+      this.status({ text: this.statusText(error.message), shape: 'ring', fill: 'red' });
+      if (done) done(error);
     }
   }
 
