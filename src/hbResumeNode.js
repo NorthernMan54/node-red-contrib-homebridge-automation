@@ -30,7 +30,7 @@ class HbResumeNode extends HbBaseNode {
       return;
     }
 
-    if (typeof message.payload !== 'object' || typeof message.payload.On !== 'boolean') {
+    if (typeof message.payload?.On !== 'boolean') {
       const validNames = Object.keys(this.hbDevice.values)
         .filter(key => key !== 'ConfiguredName')
         .join(', ');

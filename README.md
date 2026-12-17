@@ -244,6 +244,14 @@ With a plugin, you can see if it supports Real Time events, by opening the Home 
  - Support for custom characteristics including voltage, current, and power data of devices with the power meter function has been added to resolve #231
  - Added support for security system and cooler/heater devices #232
 
+### Version 0.3.6
+
+#### Changes
+
+- Fixed Node-RED exiting when a control or resume node receives a `null` payload. It is now reported as an invalid payload.
+- Camera nodes now return an image whatever the input payload is.
+- Updated dependencies. `@homebridge/hap-client` now needs Node.js 22.12 or later.
+
 # Backlog / Roadmap
 
 * [x] - Update Node Information with Homebridge Accessory Details ( hapEndpoint, deviceType, description )

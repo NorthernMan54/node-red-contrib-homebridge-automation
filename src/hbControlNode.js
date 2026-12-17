@@ -7,7 +7,7 @@ class HbControlNode extends HbBaseNode {
   }
 
   async handleInput(message, send, done) {
-    debug('handleInput', this.name, JSON.stringify(message.payload));
+    debug('handleInput', this.name, message.payload);
 
     if (!this.hbDevice) {
       this.handleWarning('HB not initialized');
@@ -16,11 +16,10 @@ class HbControlNode extends HbBaseNode {
     }
 
     const isCamera = this.hbDevice.type === 'CameraRTPStreamManagement';
-    const payloadType = typeof message.payload;
 
-    // Is the payload a valid JSON object?
+    // Is the payload a valid JSON object? ( typeof null is 'object' )
 
-    if (!isCamera && payloadType !== 'object') {
+    if (!isCamera && (message.payload === null || typeof message.payload !== 'object')) {
       const validNames = Object.keys(this.hbDevice.values)
         .filter(key => key !== 'ConfiguredName')
         .join(', ');
@@ -32,15 +31,17 @@ class HbControlNode extends HbBaseNode {
       return;
     }
 
-    // Validate payload
-    const keysToKeep = Object.keys(this.hbDevice.values);
+    // Validate payload, a camera ignores it and always sends an image
+    if (!isCamera) {
+      const keysToKeep = Object.keys(this.hbDevice.values);
 
-    Object.keys(message.payload).forEach(key => {
-      if (!keysToKeep.includes(key)) {
-        this.handleWarning(`Unhandled Characteristic '${key}'`);
-        delete message.payload[key];
-      }
-    });
+      Object.keys(message.payload).forEach(key => {
+        if (!keysToKeep.includes(key)) {
+          this.handleWarning(`Unhandled Characteristic '${key}'`);
+          delete message.payload[key];
+        }
+      });
+    }
 
     const results = [];
     let fill = 'green';
@@ -57,6 +58,13 @@ class HbControlNode extends HbBaseNode {
 
         const result = await this.hbDevice.getResource(cameraPayload);
 
+        if (!result) {
+          const error = `No image received from ${this.name}`;
+          this.handleError(error, 'No image');
+          done(error);
+          return;
+        }
+
         message = { ...message, ...this.createMessage(this.hbDevice), payload: result };
         send(message);
         results.push({ Received: result.length });
@@ -64,9 +72,11 @@ class HbControlNode extends HbBaseNode {
         // Handle other characteristics
         try {
           // debug('Setting value for', message.payload);
-          const result = await this.hbDevice.setCharacteristicsByTypes(filterIfOff(message.payload));
+          const values = filterIfOff(message.payload);
+          const result = await this.hbDevice.setCharacteristicsByTypes(values);
           // debug('Result', result.values);
-          results.push(result.values);
+          // There is no result when the write was accepted, but reading the values back failed
+          results.push(result ? result.values : values);
         } catch (error) {
           this.error(`${error.message} for ${JSON.stringify(message.payload)}`);
           results.push({ Error: `${error.message} for ${JSON.stringify(message.payload)}` });
