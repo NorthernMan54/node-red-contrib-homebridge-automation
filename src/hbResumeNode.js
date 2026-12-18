@@ -49,9 +49,12 @@ class HbResumeNode extends HbBaseNode {
     // if off, if storedState, then send stored state else passthru
 
     if (message.payload.On) {
-      this.storedState = JSON.parse(JSON.stringify(this.hbDevice.values));
+      // A repeated On during a pending change (for example motion again) keeps the original state
+      if (!this.changePending || !this.storedState) {
+        this.storedState = JSON.parse(JSON.stringify(this.hbDevice.values));
+        debug('Storing state', this.name, JSON.stringify(this.storedState));
+      }
       this.changePending = true;
-      debug('Storing state', this.name, JSON.stringify(this.storedState));
     } else if (this.storedState) {
       debug('Restoring state', this.name, JSON.stringify(this.storedState));
       message.payload = { ...message.payload, ...this.storedState };

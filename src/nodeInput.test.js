@@ -162,6 +162,25 @@ describe('Resume node', () => {
       expect(send.mock.calls[0][0].payload).toEqual({ On: true, Brightness: 20 });
     });
 
+    test('is not overwritten by a second On while the change is pending', async () => {
+      const { node, device } = await setup({ On: true, Brightness: 20 });
+      device.values = { On: true, Brightness: 100 };
+      node.lastOutputTime = Date.now() - 5000;
+      await input(node, { payload: { On: true, Brightness: 100 } });
+
+      const { send } = await input(node, { payload: { On: false } });
+      expect(send.mock.calls[0][0].payload).toEqual({ On: true, Brightness: 20 });
+    });
+
+    test('saves the state again for a change after a resume', async () => {
+      const { node, device } = await setup({ On: true, Brightness: 20 });
+      await input(node, { payload: { On: false } });
+      device.values = { On: true, Brightness: 50 };
+      await input(node, { payload: { On: true, Brightness: 100 } });
+      const { send } = await input(node, { payload: { On: false } });
+      expect(send.mock.calls[0][0].payload).toEqual({ On: true, Brightness: 50 });
+    });
+
     test('still captures an external change made before the change', async () => {
       const device = makeDevice();
       const node = makeNode(HbResumeNode, device);
