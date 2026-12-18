@@ -251,6 +251,7 @@ With a plugin, you can see if it supports Real Time events, by opening the Home 
 #### Changes
 
 - Fixed Node-RED exiting when a control or resume node receives a `null` payload. It is now reported as an invalid payload.
+- Fixed `hb resume` restoring the temporary value instead of the original state when the device reported its new value more than a second after the change (possibly related to #228).
 - Camera nodes now return an image whatever the input payload is.
 - Updated dependencies. `@homebridge/hap-client` now needs Node.js 22.12 or later.
 

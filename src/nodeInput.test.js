@@ -140,6 +140,37 @@ describe('Resume node', () => {
     expect(send).not.toHaveBeenCalled();
     expect(done.mock.calls).toEqual([[]]);
   });
+
+  describe('state saved before a temporary change', () => {
+    const setup = async (original) => {
+      const device = makeDevice();
+      device.values = { ...original };
+      const node = makeNode(HbResumeNode, device);
+      node.lastOutputTime = Date.now() - 60000;
+      await input(node, { payload: { On: true, Brightness: 100 } });
+      return { node, device };
+    };
+
+    test('is not overwritten by a late event caused by the change', async () => {
+      const { node, device } = await setup({ On: true, Brightness: 20 });
+      // more than 1 second later, the device reports the new value
+      node.lastOutputTime = Date.now() - 5000;
+      device.values = { On: true, Brightness: 100 };
+      node.handleHBEventMessage({ serviceName: 'Lamp', values: device.values });
+
+      const { send } = await input(node, { payload: { On: false } });
+      expect(send.mock.calls[0][0].payload).toEqual({ On: true, Brightness: 20 });
+    });
+
+    test('still captures an external change made before the change', async () => {
+      const device = makeDevice();
+      const node = makeNode(HbResumeNode, device);
+      node.lastOutputTime = Date.now() - 60000;
+      device.values = { On: true, Brightness: 70 };
+      node.handleHBEventMessage({ serviceName: 'Lamp', values: device.values });
+      expect(node.storedState).toEqual({ On: true, Brightness: 70 });
+    });
+  });
 });
 
 describe('Any node', () => {
