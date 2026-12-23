@@ -47,6 +47,8 @@ The above Node-RED Flow, turns on my 'Outside Office' light when the powder room
          * [New Features](#new-features)
       * [Version 0.3.5](#version-035)
          * [Changes](#changes-2)
+      * [Version 0.3.6](#version-036)
+         * [Changes](#changes-3)
 * [Backlog / Roadmap](#backlog--roadmap)
    * [Dropped items](#dropped-items)
 * [Installation Steps](#installation-steps)
@@ -243,6 +245,15 @@ With a plugin, you can see if it supports Real Time events, by opening the Home 
 
  - Support for custom characteristics including voltage, current, and power data of devices with the power meter function has been added to resolve #231
  - Added support for security system and cooler/heater devices #232
+
+### Version 0.3.6
+
+#### Changes
+
+- Fixed Node-RED exiting when a control or resume node receives a `null` payload. It is now reported as an invalid payload.
+- Fixed `hb resume` restoring the temporary value instead of the original state when the device reported its new value more than a second after the change (possibly related to #228).
+- Camera nodes now return an image whatever the input payload is.
+- Updated dependencies. `@homebridge/hap-client` now needs Node.js 22.12 or later.
 
 # Backlog / Roadmap
 

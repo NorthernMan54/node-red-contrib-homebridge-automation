@@ -6,16 +6,19 @@ class HbResumeNode extends HbBaseNode {
     super(config, RED);
     this.lastOutputTime = Date.now();
     this.storedState = null;
+    this.changePending = false; // true from sending a change until it is resumed
   }
 
   handleHbDisconnected() {
     this.storedState = null;
+    this.changePending = false;
   }
 
   handleHBEventMessage(service) {
     debug('hbEvent for', this.id, service.serviceName, JSON.stringify(service.values));
 
-    if (service.values && Date.now() - this.lastOutputTime > 1000) {    // Ignore messages within 1 second of last output
+    // While a change is pending, events are the device reporting that change, so keep the original state
+    if (service.values && !this.changePending && Date.now() - this.lastOutputTime > 1000) {    // Ignore messages within 1 second of last output
       this.storedState = JSON.parse(JSON.stringify(this.hbDevice.values));
       debug('Storing state', this.name, JSON.stringify(this.storedState));
     }
@@ -30,7 +33,7 @@ class HbResumeNode extends HbBaseNode {
       return;
     }
 
-    if (typeof message.payload !== 'object' || typeof message.payload.On !== 'boolean') {
+    if (typeof message.payload?.On !== 'boolean') {
       const validNames = Object.keys(this.hbDevice.values)
         .filter(key => key !== 'ConfiguredName')
         .join(', ');
@@ -46,12 +49,19 @@ class HbResumeNode extends HbBaseNode {
     // if off, if storedState, then send stored state else passthru
 
     if (message.payload.On) {
-      this.storedState = JSON.parse(JSON.stringify(this.hbDevice.values));
-      debug('Storing state', this.name, JSON.stringify(this.storedState));
+      // A repeated On during a pending change (for example motion again) keeps the original state
+      if (!this.changePending || !this.storedState) {
+        this.storedState = JSON.parse(JSON.stringify(this.hbDevice.values));
+        debug('Storing state', this.name, JSON.stringify(this.storedState));
+      }
+      this.changePending = true;
     } else if (this.storedState) {
       debug('Restoring state', this.name, JSON.stringify(this.storedState));
       message.payload = { ...message.payload, ...this.storedState };
       this.storedState = null;
+    }
+    if (!message.payload.On) {
+      this.changePending = false;
     }
 
     this.status({
